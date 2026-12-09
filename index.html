@@ -71,10 +71,6 @@
             <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
             <span id="sync-status-text">Connecting Cloud...</span>
           </span>
-          <button onclick="openAccountModal()" id="header-limit-badge" class="hidden inline-flex items-center gap-1.5 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold border transition">
-            <i class="fa-solid fa-gauge-high"></i>
-            <span id="header-limit-text">Limits OK</span>
-          </button>
         </div>
         <div class="flex items-center gap-2 mt-0.5 flex-wrap">
           <button onclick="openAccountModal()" id="header-upi-pill" class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-md bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-amber-400 font-mono transition">
@@ -103,7 +99,13 @@
         </button>
       </div>
 
-      <button onclick="openAccountModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition flex items-center gap-1.5" title="Configure Merchant Account, UPI ID & Limits">
+      <!-- Sales Limit Quick Button -->
+      <button id="header-limit-btn" onclick="openLimitModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition flex items-center gap-1.5" title="Configure Daily & Monthly Sales Limits">
+        <i id="header-limit-icon" class="fa-solid fa-gauge-high text-amber-400"></i>
+        <span id="header-limit-label">Sales Limit</span>
+      </button>
+
+      <button onclick="openAccountModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition flex items-center gap-1.5" title="Configure Merchant Account & UPI ID">
         <i class="fa-solid fa-building-columns text-teal-400"></i>
         <span class="hidden md:inline">Merchant Account</span>
       </button>
@@ -125,186 +127,220 @@
     </button>
   </div>
 
-  <!-- Weekly / Monthly Limit Alert Banner -->
-  <div id="limit-alert-banner" class="hidden border-b px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-    <div class="flex items-center gap-2 font-medium">
-      <i id="limit-alert-icon" class="fa-solid fa-bell"></i>
-      <span id="limit-alert-text"></span>
-    </div>
-    <button onclick="openAccountModal()" class="px-3 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-white font-semibold text-xs border border-white/15 transition shrink-0">
-      Adjust Limits
-    </button>
-  </div>
-
   <!-- MAIN CONTENT CONTAINER -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-    <!-- Weekly & Monthly Limit Tracker Strip (Shown when at least one limit is set) -->
-    <section id="limit-tracker-strip" class="hidden glass-panel rounded-2xl p-4 border border-slate-800">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-gauge-high text-emerald-400 text-sm"></i>
-          <h2 class="font-bold text-slate-100 text-xs sm:text-sm uppercase tracking-wider">Weekly & Monthly Sales Limits</h2>
-        </div>
-        <button onclick="openAccountModal()" class="text-[11px] text-teal-400 hover:text-teal-300 font-semibold">
-          <i class="fa-solid fa-sliders mr-1"></i>Edit Limits
-        </button>
-      </div>
-      <div id="limit-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Weekly & Monthly limit progress cards injected dynamically -->
-      </div>
-    </section>
-
     <!-- ==================== TAB 1: POS BILLING & DYNAMIC QR ==================== -->
-    <div id="view-pos" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div id="view-pos" class="space-y-6">
 
-      <!-- Left 7 Cols: Product/Menu Catalog + Search + Custom Item -->
-      <div class="lg:col-span-7 space-y-5">
-
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-slate-100 text-base flex items-center gap-2">
-                <i class="fa-solid fa-store text-emerald-400"></i>
-                <span>Product & Menu Catalog</span>
-              </h2>
-              <p class="text-xs text-slate-400">Tap products to add them to the active bill</p>
+      <!-- Live Daily & Monthly Sales Limit Tracker Banner (POS View) -->
+      <div id="pos-limit-tracker-card" class="hidden glass-panel rounded-2xl p-4 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-gauge-high"></i>
             </div>
-            <div class="flex items-center gap-2">
-              <button onclick="openCatalogModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-pen-to-square"></i>
-                <span>Manage Catalog</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Search & Dynamic Category Pills -->
-          <div class="space-y-2.5">
-            <div class="relative">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-              <input type="text" id="menu-search-input" oninput="renderMenuGrid()" placeholder="Search by product name, SKU, or category..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-            </div>
-
-            <div id="menu-category-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-              <!-- Category buttons injected dynamically -->
-            </div>
-          </div>
-
-          <!-- Product Grid -->
-          <div id="menu-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[410px] overflow-y-auto pr-1">
-            <!-- Catalog items injected dynamically -->
-          </div>
-        </div>
-
-        <!-- Quick Custom Item Entry -->
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
-          <h3 class="font-bold text-slate-200 text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-            <i class="fa-solid fa-bolt text-teal-400"></i>
-            <span>Quick Custom Item Entry</span>
-          </h3>
-          <form onsubmit="addCustomItemToCart(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input type="text" id="custom-item-name" required placeholder="Item description (e.g. Custom Order / Parcel)" class="sm:col-span-6 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-            <input type="number" id="custom-item-price" step="0.01" min="0.01" required placeholder="Amount (₹)" class="sm:col-span-3 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-            <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-cart-plus"></i>
-              <span>Add to Bill</span>
-            </button>
-          </form>
-        </div>
-
-      </div>
-
-      <!-- Right 5 Cols: Live Bill Cart & Payment Settlement -->
-      <div class="lg:col-span-5">
-        <div class="glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4 sticky top-20">
-
-          <!-- Bill Header -->
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <h2 class="font-bold text-white text-base">Current Bill</h2>
+                <h3 class="font-bold text-xs sm:text-sm text-slate-100">Sales & Billing Limit Tracker</h3>
+                <span id="pos-limit-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">Alert Mode</span>
               </div>
-              <p id="active-invoice-id" class="text-xs font-mono text-emerald-400 mt-0.5">INV-20261209-001</p>
-            </div>
-            <button onclick="clearCart()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 text-xs border border-slate-700 transition">
-              <i class="fa-solid fa-rotate-left mr-1"></i>Clear
-            </button>
-          </div>
-
-          <!-- Optional Customer Details -->
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="bill-customer-name" placeholder="Customer Name (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-            <input type="tel" id="bill-customer-phone" placeholder="Mobile Number (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-          </div>
-
-          <!-- Cart Items List -->
-          <div id="cart-items-container" class="min-h-[170px] max-h-[240px] overflow-y-auto space-y-2 pr-1">
-            <!-- Cart rows injected dynamically -->
-          </div>
-
-          <!-- Discount & Tax Breakdown -->
-          <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 space-y-2 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-slate-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-tag text-amber-400"></i>
-                <span>Discount</span>
-              </label>
-              <div class="flex items-center gap-1">
-                <select id="bill-discount-type" onchange="recalculateBill()" class="bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-slate-200 text-xs focus:outline-none">
-                  <option value="FLAT">₹</option>
-                  <option value="PERCENT">%</option>
-                </select>
-                <input type="number" id="bill-discount" min="0" step="0.01" value="0" oninput="recalculateBill()" class="w-20 text-right bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:outline-none focus:border-emerald-500">
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between">
-              <label class="text-slate-400 flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="bill-gst-toggle" onchange="recalculateBill()" class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-0">
-                <span id="bill-gst-label">Apply GST (5%)</span>
-              </label>
-              <span id="bill-gst-amount" class="font-mono text-slate-300">₹0.00</span>
-            </div>
-
-            <div class="border-t border-slate-800 pt-2 flex items-center justify-between text-slate-400">
-              <span>Subtotal</span>
-              <span id="bill-subtotal" class="font-mono text-slate-200">₹0.00</span>
-            </div>
-
-            <div id="bill-discount-row" class="hidden flex items-center justify-between text-amber-400">
-              <span>Discount Applied</span>
-              <span id="bill-discount-display" class="font-mono">-₹0.00</span>
-            </div>
-
-            <div class="flex items-center justify-between text-base font-extrabold text-white pt-1 border-t border-slate-800/80">
-              <span>Net Payable</span>
-              <span id="bill-grand-total" class="text-xl text-emerald-400 font-mono">₹0.00</span>
+              <p class="text-[11px] text-slate-400">Real-time tracking against your configured daily and monthly caps</p>
             </div>
           </div>
+          <button onclick="openLimitModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders text-amber-400"></i>
+            <span>Adjust Limits</span>
+          </button>
+        </div>
 
-          <!-- Pre-checkout Limit Impact Notice -->
-          <div id="bill-limit-warning" class="hidden rounded-xl p-2.5 border text-[11px] flex items-start gap-2">
-            <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
-            <span id="bill-limit-warning-text"></span>
+        <div id="pos-limit-bars-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Daily Limit Progress -->
+          <div id="pos-daily-limit-box" class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-300 flex items-center gap-1.5">
+                <i class="fa-regular fa-calendar-check text-emerald-400"></i>
+                <span>Daily Sales Limit</span>
+              </span>
+              <span id="pos-daily-limit-text" class="font-mono text-[11px] text-slate-300">₹0 / ₹0 (0%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div id="pos-daily-limit-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="pos-daily-limit-remaining" class="text-[10px] text-slate-400">Remaining today: ₹0.00</p>
           </div>
 
-          <!-- Two Payment Paths -->
-          <div class="space-y-2 pt-1">
-            <button id="btn-generate-qr" onclick="generateDynamicBillQR()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
-              <i class="fa-solid fa-qrcode text-base"></i>
-              <span>Generate Dynamic UPI QR</span>
-            </button>
-
-            <button onclick="openCashCardSettlementModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-money-bill-wave text-amber-400"></i>
-              <span>Cash / Card Settlement</span>
-            </button>
+          <!-- Monthly Limit Progress -->
+          <div id="pos-monthly-limit-box" class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-300 flex items-center gap-1.5">
+                <i class="fa-regular fa-calendar text-teal-400"></i>
+                <span>Monthly Sales Limit</span>
+              </span>
+              <span id="pos-monthly-limit-text" class="font-mono text-[11px] text-slate-300">₹0 / ₹0 (0%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div id="pos-monthly-limit-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="pos-monthly-limit-remaining" class="text-[10px] text-slate-400">Remaining this month: ₹0.00</p>
           </div>
-
         </div>
       </div>
 
+      <!-- Main POS 12-Column Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left 7 Cols: Product/Menu Catalog + Search + Custom Item -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-slate-100 text-base flex items-center gap-2">
+                  <i class="fa-solid fa-store text-emerald-400"></i>
+                  <span>Product & Menu Catalog</span>
+                </h2>
+                <p class="text-xs text-slate-400">Tap products to add them to the active bill</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openCatalogModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                  <span>Manage Catalog</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Search & Dynamic Category Pills -->
+            <div class="space-y-2.5">
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input type="text" id="menu-search-input" oninput="renderMenuGrid()" placeholder="Search by product name, SKU, or category..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+              </div>
+
+              <div id="menu-category-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+                <!-- Category buttons injected dynamically -->
+              </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div id="menu-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[410px] overflow-y-auto pr-1">
+              <!-- Catalog items injected dynamically -->
+            </div>
+          </div>
+
+          <!-- Quick Custom Item Entry -->
+          <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+            <h3 class="font-bold text-slate-200 text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-bolt text-teal-400"></i>
+              <span>Quick Custom Item Entry</span>
+            </h3>
+            <form onsubmit="addCustomItemToCart(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <input type="text" id="custom-item-name" required placeholder="Item description (e.g. Custom Order / Parcel)" class="sm:col-span-6 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+              <input type="number" id="custom-item-price" step="0.01" min="0.01" required placeholder="Amount (₹)" class="sm:col-span-3 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+              <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-cart-plus"></i>
+                <span>Add to Bill</span>
+              </button>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- Right 5 Cols: Live Bill Cart & Payment Settlement -->
+        <div class="lg:col-span-5">
+          <div class="glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4 sticky top-20">
+
+            <!-- Bill Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <h2 class="font-bold text-white text-base">Current Bill</h2>
+                </div>
+                <p id="active-invoice-id" class="text-xs font-mono text-emerald-400 mt-0.5">INV-20261209-001</p>
+              </div>
+              <button onclick="clearCart()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 text-xs border border-slate-700 transition">
+                <i class="fa-solid fa-rotate-left mr-1"></i>Clear
+              </button>
+            </div>
+
+            <!-- Live Bill Limit Exceeded / Approaching Warning Badge -->
+            <div id="bill-limit-warning-box" class="hidden rounded-xl p-3 border text-xs flex items-start gap-2.5">
+              <i id="bill-limit-warning-icon" class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+              <div class="space-y-0.5">
+                <p id="bill-limit-warning-title" class="font-bold">Sales Limit Alert</p>
+                <p id="bill-limit-warning-desc" class="text-[11px] opacity-90"></p>
+              </div>
+            </div>
+
+            <!-- Optional Customer Details -->
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="bill-customer-name" placeholder="Customer Name (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+              <input type="tel" id="bill-customer-phone" placeholder="Mobile Number (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <!-- Cart Items List -->
+            <div id="cart-items-container" class="min-h-[170px] max-h-[240px] overflow-y-auto space-y-2 pr-1">
+              <!-- Cart rows injected dynamically -->
+            </div>
+
+            <!-- Discount & Tax Breakdown -->
+            <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-slate-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-tag text-amber-400"></i>
+                  <span>Discount</span>
+                </label>
+                <div class="flex items-center gap-1">
+                  <select id="bill-discount-type" onchange="recalculateBill()" class="bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-slate-200 text-xs focus:outline-none">
+                    <option value="FLAT">₹</option>
+                    <option value="PERCENT">%</option>
+                  </select>
+                  <input type="number" id="bill-discount" min="0" step="0.01" value="0" oninput="recalculateBill()" class="w-20 text-right bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <label class="text-slate-400 flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="bill-gst-toggle" onchange="recalculateBill()" class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-0">
+                  <span id="bill-gst-label">Apply GST (5%)</span>
+                </label>
+                <span id="bill-gst-amount" class="font-mono text-slate-300">₹0.00</span>
+              </div>
+
+              <div class="border-t border-slate-800 pt-2 flex items-center justify-between text-slate-400">
+                <span>Subtotal</span>
+                <span id="bill-subtotal" class="font-mono text-slate-200">₹0.00</span>
+              </div>
+
+              <div id="bill-discount-row" class="hidden flex items-center justify-between text-amber-400">
+                <span>Discount Applied</span>
+                <span id="bill-discount-display" class="font-mono">-₹0.00</span>
+              </div>
+
+              <div class="flex items-center justify-between text-base font-extrabold text-white pt-1 border-t border-slate-800/80">
+                <span>Net Payable</span>
+                <span id="bill-grand-total" class="text-xl text-emerald-400 font-mono">₹0.00</span>
+              </div>
+            </div>
+
+            <!-- Two Payment Paths -->
+            <div class="space-y-2 pt-1">
+              <button id="btn-generate-qr" onclick="initiatePaymentFlow('QR')" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-qrcode text-base"></i>
+                <span>Generate Dynamic UPI QR</span>
+              </button>
+
+              <button onclick="initiatePaymentFlow('COUNTER')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-money-bill-wave text-amber-400"></i>
+                <span>Cash / Card Settlement</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
     </div>
 
     <!-- ==================== TAB 2: DETAILED SALES ANALYTICS ==================== -->
@@ -333,6 +369,49 @@
             <input type="date" id="analytics-start-date" onchange="refreshAnalytics()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 text-xs">
             <span class="text-slate-500">to</span>
             <input type="date" id="analytics-end-date" onchange="refreshAnalytics()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 text-xs">
+          </div>
+        </div>
+      </div>
+
+      <!-- Limit Attainment Widget in Analytics View -->
+      <div id="analytics-limit-widget" class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-bullseye"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slate-100">Daily & Monthly Limit Utilization</h3>
+              <p class="text-[11px] text-slate-400">Live progress against your configured revenue caps</p>
+            </div>
+          </div>
+          <button onclick="openLimitModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders text-amber-400"></i>
+            <span>Configure Limits</span>
+          </button>
+        </div>
+
+        <div id="analytics-limit-content" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">Today's Sales vs. Daily Limit</span>
+              <span id="ana-daily-limit-text" class="font-mono text-xs text-slate-300">No Limit Set</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div id="ana-daily-limit-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="ana-daily-limit-sub" class="text-[11px] text-slate-400">Set a daily sales limit to track daily utilization.</p>
+          </div>
+
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">This Month's Sales vs. Monthly Limit</span>
+              <span id="ana-monthly-limit-text" class="font-mono text-xs text-slate-300">No Limit Set</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div id="ana-monthly-limit-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="ana-monthly-limit-sub" class="text-[11px] text-slate-400">Set a monthly sales limit to track monthly utilization.</p>
           </div>
         </div>
       </div>
@@ -653,16 +732,16 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: MERCHANT ACCOUNT ONBOARDING, LIMITS & SETTINGS ==================== -->
+  <!-- ==================== MODAL 3: MERCHANT ACCOUNT ONBOARDING & SETTINGS ==================== -->
   <div id="account-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm hidden">
     <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-slate-800 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <h3 class="font-bold text-slate-100 text-base flex items-center gap-2">
             <i class="fa-solid fa-building-columns text-teal-400"></i>
-            <span>Merchant Account, UPI & Limits</span>
+            <span>Merchant Account & UPI Setup</span>
           </h3>
-          <p class="text-[11px] text-slate-400">Synced to your cloud account for dynamic QR & limit alerts</p>
+          <p class="text-[11px] text-slate-400">Synced to your cloud account for dynamic QR billing</p>
         </div>
         <button onclick="closeModal('account-modal')" class="text-slate-400 hover:text-white">
           <i class="fa-solid fa-xmark text-lg"></i>
@@ -697,32 +776,34 @@
           <input type="text" id="acc-gstin" placeholder="15-character GSTIN (if registered)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono uppercase text-slate-100 focus:outline-none focus:border-emerald-500">
         </div>
 
-        <!-- Weekly & Monthly Limit Alerts Section -->
+        <!-- Daily & Monthly Sales Limit Controls inside Merchant Settings -->
         <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <i class="fa-solid fa-gauge-high text-amber-400"></i>
-              <span>Weekly & Monthly Sales Limits</span>
+            <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-gauge-high"></i>
+              <span>Daily & Monthly Sales Limits</span>
             </span>
-            <span class="text-[10px] text-slate-500">0 = Disabled</span>
+            <span class="text-[10px] text-slate-400">Set 0 to disable</span>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-medium text-slate-300 mb-1">Weekly Limit (₹)</label>
-              <input type="number" id="acc-weekly-limit" min="0" step="100" value="0" placeholder="e.g. 50000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500">
+              <label class="block text-[11px] font-medium text-slate-300 mb-1">Daily Limit (₹)</label>
+              <input type="number" id="acc-daily-limit" min="0" step="1" placeholder="e.g. 25000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-500">
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-300 mb-1">Monthly Limit (₹)</label>
-              <input type="number" id="acc-monthly-limit" min="0" step="500" value="0" placeholder="e.g. 200000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500">
+              <input type="number" id="acc-monthly-limit" min="0" step="1" placeholder="e.g. 500000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-500">
             </div>
           </div>
 
-          <div>
-            <label class="block text-[11px] font-medium text-slate-300 mb-1">Warning Threshold (%)</label>
-            <input type="number" id="acc-limit-threshold" min="10" max="100" step="5" value="80" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500">
-            <p class="text-[10px] text-slate-400 mt-1">Alerts when period sales reach this % of your limit, and again when exceeded.</p>
-          </div>
+          <label class="flex items-start gap-2.5 cursor-pointer pt-1">
+            <input type="checkbox" id="acc-strict-limit" class="mt-0.5 rounded bg-slate-950 border-slate-700 text-rose-500 focus:ring-0">
+            <div class="text-[11px]">
+              <span class="font-semibold text-slate-200 block">Block billing when limit exceeded (Strict Mode)</span>
+              <span class="text-slate-400">When off, a warning alert is shown while still allowing bill settlement.</span>
+            </div>
+          </label>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
@@ -733,7 +814,131 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 4: MANAGE PRODUCT / MENU CATALOG ==================== -->
+  <!-- ==================== MODAL 4: DEDICATED SALES & BILLING LIMIT CONFIGURATION ==================== -->
+  <div id="limit-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm hidden">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-amber-500/30 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="font-bold text-slate-100 text-base flex items-center gap-2">
+            <i class="fa-solid fa-gauge-high text-amber-400"></i>
+            <span>Sales & Billing Limit Control</span>
+          </h3>
+          <p class="text-[11px] text-slate-400">Set revenue caps, threshold warnings & strict billing stops</p>
+        </div>
+        <button onclick="closeModal('limit-modal')" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Current Utilization Snapshot -->
+      <div class="grid grid-cols-2 gap-2.5 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-xs">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-slate-400">Today's Sales</p>
+          <p id="limit-modal-today-sales" class="font-mono font-bold text-emerald-400 text-sm mt-0.5">₹0.00</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-slate-400">This Month's Sales</p>
+          <p id="limit-modal-month-sales" class="font-mono font-bold text-teal-400 text-sm mt-0.5">₹0.00</p>
+        </div>
+      </div>
+
+      <form onsubmit="saveQuickLimits(event)" class="space-y-3.5">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-medium text-slate-300">Daily Sales Limit / Target (₹)</label>
+            <span class="text-[10px] text-slate-500">0 = Unlimited</span>
+          </div>
+          <input type="number" id="quick-daily-limit" min="0" step="1" placeholder="e.g. 25000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500">
+          <!-- Quick Presets -->
+          <div class="flex items-center gap-1.5 mt-1.5 flex-wrap text-[10px]">
+            <span class="text-slate-500">Presets:</span>
+            <button type="button" onclick="setQuickPreset('daily', 10000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹10k</button>
+            <button type="button" onclick="setQuickPreset('daily', 25000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹25k</button>
+            <button type="button" onclick="setQuickPreset('daily', 50000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹50k</button>
+            <button type="button" onclick="setQuickPreset('daily', 100000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹1L</button>
+            <button type="button" onclick="setQuickPreset('daily', 0)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300">Off</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-medium text-slate-300">Monthly Sales Limit / Target (₹)</label>
+            <span class="text-[10px] text-slate-500">0 = Unlimited</span>
+          </div>
+          <input type="number" id="quick-monthly-limit" min="0" step="1" placeholder="e.g. 500000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500">
+          <div class="flex items-center gap-1.5 mt-1.5 flex-wrap text-[10px]">
+            <span class="text-slate-500">Presets:</span>
+            <button type="button" onclick="setQuickPreset('monthly', 200000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹2L</button>
+            <button type="button" onclick="setQuickPreset('monthly', 500000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹5L</button>
+            <button type="button" onclick="setQuickPreset('monthly', 1000000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹10L</button>
+            <button type="button" onclick="setQuickPreset('monthly', 2000000)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">₹20L</button>
+            <button type="button" onclick="setQuickPreset('monthly', 0)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300">Off</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="quick-strict-limit" class="mt-0.5 rounded bg-slate-950 border-slate-700 text-rose-500 focus:ring-0">
+            <div class="text-xs">
+              <span class="font-semibold text-slate-200 block">Block billing when limit exceeded (Strict Mode)</span>
+              <span class="text-[11px] text-slate-400">Prevents generating new QR codes or counter settlements once daily/monthly cap is breached unless overridden or limit is raised.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('limit-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-md">Save & Sync Limits</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: LIMIT BREACH / STRICT STOP GUARD ==================== -->
+  <div id="limit-guard-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm hidden">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-rose-500/40 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase tracking-wider font-bold text-rose-400">Strict Billing Limit Active</span>
+          <h3 class="font-bold text-white text-base">Sales Limit Exceeded</h3>
+        </div>
+      </div>
+
+      <p id="limit-guard-message" class="text-xs text-slate-300 leading-relaxed"></p>
+
+      <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 space-y-1.5 text-xs font-mono">
+        <div class="flex justify-between">
+          <span class="text-slate-400 font-sans">Current Bill Payable:</span>
+          <span id="limit-guard-bill-amt" class="text-white font-bold">₹0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400 font-sans">Projected Total Sales:</span>
+          <span id="limit-guard-projected-amt" class="text-rose-400 font-bold">₹0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400 font-sans">Configured Cap:</span>
+          <span id="limit-guard-cap-amt" class="text-amber-400 font-bold">₹0.00</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+        <button onclick="closeModal('limit-guard-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+          Edit Bill
+        </button>
+        <button onclick="closeModal('limit-guard-modal'); openLimitModal();" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+          Increase Limit
+        </button>
+        <button onclick="overrideStrictLimitAndProceed()" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 text-xs font-semibold">
+          Override Once
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: MANAGE PRODUCT / MENU CATALOG ==================== -->
   <div id="catalog-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm hidden">
     <div class="glass-panel w-full max-w-xl rounded-2xl p-6 border border-slate-800 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -788,7 +993,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 5: 80MM THERMAL RECEIPT VIEWER ==================== -->
+  <!-- ==================== MODAL 7: 80MM THERMAL RECEIPT VIEWER ==================== -->
   <div id="receipt-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm hidden">
     <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-slate-800 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -810,7 +1015,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 6: VOID / DELETE INVOICE CONFIRMATION ==================== -->
+  <!-- ==================== MODAL 8: VOID / DELETE INVOICE CONFIRMATION ==================== -->
   <div id="confirm-void-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm hidden">
     <div class="glass-panel w-full max-w-sm rounded-2xl p-6 border border-rose-500/30 shadow-2xl space-y-4 text-center">
       <div class="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center text-xl mx-auto">
@@ -851,14 +1056,14 @@
       phone: '',
       gstin: '',
       taxRate: 5,
-      weeklyLimit: 0,
+      dailyLimit: 0,
       monthlyLimit: 0,
-      limitThresholdPct: 80,
+      strictLimit: false,
       configured: false
     };
 
-    let lastAlertSignature = '';
     let pendingBillDraft = null;
+    let pendingPaymentType = null; // 'QR' or 'COUNTER'
     let currentUpiIntentUri = '';
     let selectedCounterMode = 'Cash';
     let pendingVoidInvoiceId = null;
@@ -880,6 +1085,7 @@
         auth = getAuth(app);
         db = getFirestore(app);
 
+        // RULE 3: Authenticate FIRST before attaching listeners or writing
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
@@ -901,15 +1107,16 @@
       }
     }
 
+    // RULE 1 & RULE 2: Strict user-scoped paths, simple collection/doc listeners, sort in JS
     function subscribeToUserData() {
       if (!db || !currentUserId) return;
 
+      // 1. Account Settings Document (includes Daily & Monthly Sales Limits)
       const settingsRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'merchantProfile');
       onSnapshot(settingsRef, (snap) => {
         if (snap.exists()) {
           accountSettings = { ...accountSettings, ...snap.data(), configured: true };
           updateAccountUI();
-          evaluateLimitsAndAlerts(true);
         } else {
           updateAccountUI();
           if (!accountSettings.upiId) {
@@ -920,6 +1127,7 @@
         console.error('Settings sync error:', error);
       });
 
+      // 2. Menu Catalog Collection
       const menuColRef = collection(db, 'artifacts', appId, 'users', currentUserId, 'menuItems');
       onSnapshot(menuColRef, (snapshot) => {
         const items = [];
@@ -935,18 +1143,21 @@
         console.error('Menu sync error:', error);
       });
 
+      // 3. Invoices Collection
       const invoicesColRef = collection(db, 'artifacts', appId, 'users', currentUserId, 'invoices');
       onSnapshot(invoicesColRef, (snapshot) => {
         const loaded = [];
         snapshot.forEach(docSnap => {
           loaded.push({ id: docSnap.id, ...docSnap.data() });
         });
+        // Sort newest first in JS memory
         loaded.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
         invoices = loaded;
         updateNextInvoicePreview();
+        updateLimitUI();
+        recalculateBill();
         renderBillsLedger();
         refreshAnalytics();
-        evaluateLimitsAndAlerts(true);
       }, (error) => {
         console.error('Invoices sync error:', error);
       });
@@ -975,7 +1186,6 @@
       updateNextInvoicePreview();
       initAllAnalyticsCharts();
       refreshAnalytics();
-      evaluateLimitsAndAlerts(false);
       initCloudBackend();
     });
 
@@ -996,243 +1206,255 @@
       if (view === 'ledger') renderBillsLedger();
     };
 
-    // ==================== WEEKLY & MONTHLY LIMIT ENGINE & ALERTS ====================
-    function getStartOfCurrentWeek() {
+    // ==================== SALES LIMIT CALCULATIONS & UI ====================
+    function getSalesTotalsForLimits() {
       const now = new Date();
-      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const dayOfWeek = start.getDay(); // 0 = Sun
-      const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Monday start
-      start.setDate(start.getDate() - diff);
-      start.setHours(0, 0, 0, 0);
-      return start;
+      const todayISO = now.toISOString().split('T')[0];
+      const monthPrefix = todayISO.slice(0, 7);
+
+      const todaySales = +invoices
+        .filter(inv => inv.dateStr === todayISO)
+        .reduce((sum, inv) => sum + Number(inv.grandTotal || 0), 0)
+        .toFixed(2);
+
+      const monthSales = +invoices
+        .filter(inv => inv.dateStr && inv.dateStr.startsWith(monthPrefix))
+        .reduce((sum, inv) => sum + Number(inv.grandTotal || 0), 0)
+        .toFixed(2);
+
+      const dailyLimit = Math.max(0, Number(accountSettings.dailyLimit || 0));
+      const monthlyLimit = Math.max(0, Number(accountSettings.monthlyLimit || 0));
+      const strictLimit = Boolean(accountSettings.strictLimit);
+
+      return { todaySales, monthSales, dailyLimit, monthlyLimit, strictLimit };
     }
 
-    function getStartOfCurrentMonth() {
-      const now = new Date();
-      return new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    }
-
-    function getPeriodSalesTotals() {
-      const weekStart = getStartOfCurrentWeek();
-      const monthStart = getStartOfCurrentMonth();
-      let weeklySales = 0;
-      let monthlySales = 0;
-
-      invoices.forEach(inv => {
-        const amt = Number(inv.grandTotal || 0);
-        const dt = new Date(inv.timestamp);
-        if (dt >= weekStart) weeklySales += amt;
-        if (dt >= monthStart) monthlySales += amt;
-      });
-
-      return { weeklySales: +weeklySales.toFixed(2), monthlySales: +monthlySales.toFixed(2) };
-    }
-
-    function getLimitStatus(currentAmt, limitAmt, thresholdPct) {
-      if (!limitAmt || limitAmt <= 0) {
-        return { enabled: false, state: 'NONE', pct: 0, remaining: 0, overBy: 0 };
-      }
-      const pct = (currentAmt / limitAmt) * 100;
-      if (currentAmt > limitAmt) {
+    function getProgressColorClasses(pct) {
+      if (pct >= 100) {
         return {
-          enabled: true,
-          state: 'EXCEEDED',
-          pct,
-          remaining: 0,
-          overBy: +(currentAmt - limitAmt).toFixed(2)
+          bar: 'bg-rose-500',
+          text: 'text-rose-400 font-bold',
+          border: 'border-rose-500/40'
         };
       }
-      if (pct >= thresholdPct) {
+      if (pct >= 80) {
         return {
-          enabled: true,
-          state: 'WARNING',
-          pct,
-          remaining: +(limitAmt - currentAmt).toFixed(2),
-          overBy: 0
+          bar: 'bg-amber-400',
+          text: 'text-amber-300 font-bold',
+          border: 'border-amber-500/40'
         };
       }
       return {
-        enabled: true,
-        state: 'OK',
-        pct,
-        remaining: +(limitAmt - currentAmt).toFixed(2),
-        overBy: 0
+        bar: 'bg-emerald-500',
+        text: 'text-emerald-400 font-semibold',
+        border: 'border-slate-800'
       };
     }
 
-    function evaluateLimitsAndAlerts(notifyOnChange = true) {
-      const weeklyLimit = Math.max(0, Number(accountSettings.weeklyLimit || 0));
-      const monthlyLimit = Math.max(0, Number(accountSettings.monthlyLimit || 0));
-      const thresholdPct = Math.min(100, Math.max(10, Number(accountSettings.limitThresholdPct ?? 80)));
+    function updateLimitUI() {
+      const { todaySales, monthSales, dailyLimit, monthlyLimit, strictLimit } = getSalesTotalsForLimits();
+      const hasDaily = dailyLimit > 0;
+      const hasMonthly = monthlyLimit > 0;
+      const hasAnyLimit = hasDaily || hasMonthly;
 
-      const strip = document.getElementById('limit-tracker-strip');
-      const grid = document.getElementById('limit-cards-grid');
-      const banner = document.getElementById('limit-alert-banner');
-      const bannerText = document.getElementById('limit-alert-text');
-      const bannerIcon = document.getElementById('limit-alert-icon');
-      const headerBadge = document.getElementById('header-limit-badge');
-      const headerBadgeText = document.getElementById('header-limit-text');
+      // Update Header "Sales Limit" Button Badge
+      const headerBtn = document.getElementById('header-limit-btn');
+      const headerLabel = document.getElementById('header-limit-label');
+      const headerIcon = document.getElementById('header-limit-icon');
 
-      if (weeklyLimit <= 0 && monthlyLimit <= 0) {
-        strip.classList.add('hidden');
-        banner.classList.add('hidden');
-        headerBadge.classList.add('hidden');
-        lastAlertSignature = '';
-        updateBillLimitImpactWarning();
-        return;
-      }
-
-      const { weeklySales, monthlySales } = getPeriodSalesTotals();
-      const weekStatus = getLimitStatus(weeklySales, weeklyLimit, thresholdPct);
-      const monthStatus = getLimitStatus(monthlySales, monthlyLimit, thresholdPct);
-
-      strip.classList.remove('hidden');
-      headerBadge.classList.remove('hidden');
-
-      const cards = [];
-      if (weekStatus.enabled) {
-        cards.push(renderLimitCard('This Week (Mon–Today)', weeklySales, weeklyLimit, weekStatus, thresholdPct));
-      }
-      if (monthStatus.enabled) {
-        cards.push(renderLimitCard('This Month', monthlySales, monthlyLimit, monthStatus, thresholdPct));
-      }
-      grid.innerHTML = cards.join('');
-
-      const alerts = [];
-      let worstState = 'OK';
-
-      if (weekStatus.state === 'EXCEEDED') {
-        worstState = 'EXCEEDED';
-        alerts.push(`Weekly limit (₹${weeklyLimit.toLocaleString('en-IN')}) exceeded by ₹${weekStatus.overBy.toFixed(2)} (Sales: ₹${weeklySales.toFixed(2)})`);
-      } else if (weekStatus.state === 'WARNING') {
-        if (worstState !== 'EXCEEDED') worstState = 'WARNING';
-        alerts.push(`Weekly sales at ${weekStatus.pct.toFixed(0)}% of ₹${weeklyLimit.toLocaleString('en-IN')} limit (₹${weekStatus.remaining.toFixed(2)} left)`);
-      }
-
-      if (monthStatus.state === 'EXCEEDED') {
-        worstState = 'EXCEEDED';
-        alerts.push(`Monthly limit (₹${monthlyLimit.toLocaleString('en-IN')}) exceeded by ₹${monthStatus.overBy.toFixed(2)} (Sales: ₹${monthlySales.toFixed(2)})`);
-      } else if (monthStatus.state === 'WARNING') {
-        if (worstState !== 'EXCEEDED') worstState = 'WARNING';
-        alerts.push(`Monthly sales at ${monthStatus.pct.toFixed(0)}% of ₹${monthlyLimit.toLocaleString('en-IN')} limit (₹${monthStatus.remaining.toFixed(2)} left)`);
-      }
-
-      if (worstState === 'EXCEEDED') {
-        headerBadge.className = 'inline-flex items-center gap-1.5 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/30';
-        headerBadgeText.textContent = 'Limit Exceeded';
-        banner.className = 'border-b px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs bg-rose-950/75 border-rose-500/40 text-rose-200';
-        bannerIcon.className = 'fa-solid fa-circle-exclamation text-rose-400';
-        bannerText.textContent = alerts.join(' • ');
-        banner.classList.remove('hidden');
-      } else if (worstState === 'WARNING') {
-        headerBadge.className = 'inline-flex items-center gap-1.5 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/30';
-        headerBadgeText.textContent = `Near Limit (${thresholdPct}%+)`;
-        banner.className = 'border-b px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs bg-amber-950/70 border-amber-500/35 text-amber-200';
-        bannerIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
-        bannerText.textContent = alerts.join(' • ');
-        banner.classList.remove('hidden');
+      if (!hasAnyLimit) {
+        headerBtn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition flex items-center gap-1.5';
+        headerIcon.className = 'fa-solid fa-gauge-high text-slate-400';
+        headerLabel.textContent = 'Sales Limit';
       } else {
-        headerBadge.className = 'inline-flex items-center gap-1.5 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold border bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-        headerBadgeText.textContent = 'Within Limits';
-        banner.classList.add('hidden');
+        const dPct = hasDaily ? Math.round((todaySales / dailyLimit) * 100) : 0;
+        const mPct = hasMonthly ? Math.round((monthSales / monthlyLimit) * 100) : 0;
+        const maxPct = Math.max(dPct, mPct);
+        if (maxPct >= 100) {
+          headerBtn.className = 'px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900/80 text-rose-200 text-xs border border-rose-500/40 transition flex items-center gap-1.5';
+          headerIcon.className = 'fa-solid fa-gauge-high text-rose-400';
+        } else if (maxPct >= 80) {
+          headerBtn.className = 'px-3 py-2 rounded-xl bg-amber-950/80 hover:bg-amber-900/80 text-amber-200 text-xs border border-amber-500/40 transition flex items-center gap-1.5';
+          headerIcon.className = 'fa-solid fa-gauge-high text-amber-400';
+        } else {
+          headerBtn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs border border-emerald-500/30 transition flex items-center gap-1.5';
+          headerIcon.className = 'fa-solid fa-gauge-high text-emerald-400';
+        }
+        headerLabel.textContent = hasDaily
+          ? `Limit: ${dPct}%`
+          : `Monthly: ${mPct}%`;
       }
 
-      const signature = alerts.join('|');
-      if (notifyOnChange && signature && signature !== lastAlertSignature) {
-        showToast(alerts[0], worstState === 'EXCEEDED' ? 'warning' : 'warning');
-      }
-      lastAlertSignature = signature;
+      // POS Limit Tracker Banner
+      const posTracker = document.getElementById('pos-limit-tracker-card');
+      const posBarsGrid = document.getElementById('pos-limit-bars-grid');
+      const modeBadge = document.getElementById('pos-limit-mode-badge');
 
-      updateBillLimitImpactWarning();
-    }
+      if (!hasAnyLimit) {
+        posTracker.classList.add('hidden');
+      } else {
+        posTracker.classList.remove('hidden');
+        modeBadge.textContent = strictLimit ? 'Strict Stop Enabled' : 'Alert Mode';
+        modeBadge.className = strictLimit
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
 
-    function renderLimitCard(title, current, limit, status, thresholdPct) {
-      const clampedPct = Math.min(100, Math.max(0, status.pct));
-      const barColor = status.state === 'EXCEEDED'
-        ? 'bg-rose-500'
-        : status.state === 'WARNING'
-        ? 'bg-amber-400'
-        : 'bg-emerald-500';
-      const badgeClass = status.state === 'EXCEEDED'
-        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-        : status.state === 'WARNING'
-        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-        : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-      const statusLabel = status.state === 'EXCEEDED'
-        ? `Exceeded by ₹${status.overBy.toFixed(2)}`
-        : status.state === 'WARNING'
-        ? `Alert (${thresholdPct}%+): ₹${status.remaining.toFixed(2)} left`
-        : `₹${status.remaining.toFixed(2)} remaining`;
+        posBarsGrid.className = (hasDaily && hasMonthly)
+          ? 'grid grid-cols-1 md:grid-cols-2 gap-3'
+          : 'grid grid-cols-1 gap-3';
 
-      return `
-        <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-2">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-semibold text-slate-200">${escapeHTML(title)}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeClass}">${statusLabel}</span>
-          </div>
-          <div class="flex items-baseline justify-between font-mono text-xs">
-            <span class="text-white font-bold">₹${current.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-            <span class="text-slate-400 text-[11px]">of ₹${limit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${status.pct.toFixed(0)}%)</span>
-          </div>
-          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-            <div class="h-full ${barColor} transition-all duration-300" style="width: ${clampedPct}%"></div>
-          </div>
-        </div>
-      `;
-    }
+        const dailyBox = document.getElementById('pos-daily-limit-box');
+        if (hasDaily) {
+          dailyBox.classList.remove('hidden');
+          const dPct = (todaySales / dailyLimit) * 100;
+          const dColors = getProgressColorClasses(dPct);
+          dailyBox.className = `bg-slate-900/90 rounded-xl p-3 border ${dColors.border} space-y-1.5`;
+          document.getElementById('pos-daily-limit-text').className = `font-mono text-[11px] ${dColors.text}`;
+          document.getElementById('pos-daily-limit-text').textContent = `₹${todaySales.toLocaleString('en-IN')} / ₹${dailyLimit.toLocaleString('en-IN')} (${Math.round(dPct)}%)`;
+          document.getElementById('pos-daily-limit-bar').className = `h-full ${dColors.bar} transition-all duration-300`;
+          document.getElementById('pos-daily-limit-bar').style.width = `${Math.min(100, dPct)}%`;
 
-    function updateBillLimitImpactWarning() {
-      const box = document.getElementById('bill-limit-warning');
-      const textEl = document.getElementById('bill-limit-warning-text');
-      if (!box || !textEl) return;
+          const remDaily = dailyLimit - todaySales;
+          document.getElementById('pos-daily-limit-remaining').textContent = remDaily >= 0
+            ? `Remaining daily allowance: ₹${remDaily.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : `Daily limit exceeded by ₹${Math.abs(remDaily).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        } else {
+          dailyBox.classList.add('hidden');
+        }
 
-      const weeklyLimit = Math.max(0, Number(accountSettings.weeklyLimit || 0));
-      const monthlyLimit = Math.max(0, Number(accountSettings.monthlyLimit || 0));
-      const thresholdPct = Math.min(100, Math.max(10, Number(accountSettings.limitThresholdPct ?? 80)));
-      const { grandTotal } = calculateBillTotals();
+        const monthlyBox = document.getElementById('pos-monthly-limit-box');
+        if (hasMonthly) {
+          monthlyBox.classList.remove('hidden');
+          const mPct = (monthSales / monthlyLimit) * 100;
+          const mColors = getProgressColorClasses(mPct);
+          monthlyBox.className = `bg-slate-900/90 rounded-xl p-3 border ${mColors.border} space-y-1.5`;
+          document.getElementById('pos-monthly-limit-text').className = `font-mono text-[11px] ${mColors.text}`;
+          document.getElementById('pos-monthly-limit-text').textContent = `₹${monthSales.toLocaleString('en-IN')} / ₹${monthlyLimit.toLocaleString('en-IN')} (${Math.round(mPct)}%)`;
+          document.getElementById('pos-monthly-limit-bar').className = `h-full ${mColors.bar} transition-all duration-300`;
+          document.getElementById('pos-monthly-limit-bar').style.width = `${Math.min(100, mPct)}%`;
 
-      if (grandTotal <= 0 || (weeklyLimit <= 0 && monthlyLimit <= 0)) {
-        box.classList.add('hidden');
-        return;
-      }
-
-      const { weeklySales, monthlySales } = getPeriodSalesTotals();
-      const notes = [];
-      let isOver = false;
-
-      if (weeklyLimit > 0) {
-        const nextWeek = weeklySales + grandTotal;
-        const nextPct = (nextWeek / weeklyLimit) * 100;
-        if (nextWeek > weeklyLimit) {
-          isOver = true;
-          notes.push(`This bill pushes weekly sales over ₹${weeklyLimit.toLocaleString('en-IN')} (to ₹${nextWeek.toFixed(2)})`);
-        } else if (nextPct >= thresholdPct) {
-          notes.push(`This bill brings weekly sales to ${nextPct.toFixed(0)}% of weekly limit`);
+          const remMonth = monthlyLimit - monthSales;
+          document.getElementById('pos-monthly-limit-remaining').textContent = remMonth >= 0
+            ? `Remaining monthly allowance: ₹${remMonth.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : `Monthly limit exceeded by ₹${Math.abs(remMonth).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        } else {
+          monthlyBox.classList.add('hidden');
         }
       }
 
-      if (monthlyLimit > 0) {
-        const nextMonth = monthlySales + grandTotal;
-        const nextPct = (nextMonth / monthlyLimit) * 100;
-        if (nextMonth > monthlyLimit) {
-          isOver = true;
-          notes.push(`This bill pushes monthly sales over ₹${monthlyLimit.toLocaleString('en-IN')} (to ₹${nextMonth.toFixed(2)})`);
-        } else if (nextPct >= thresholdPct) {
-          notes.push(`This bill brings monthly sales to ${nextPct.toFixed(0)}% of monthly limit`);
-        }
+      // Analytics Limit Utilization Widget
+      if (hasDaily) {
+        const dPct = (todaySales / dailyLimit) * 100;
+        const dColors = getProgressColorClasses(dPct);
+        document.getElementById('ana-daily-limit-text').className = `font-mono text-xs ${dColors.text}`;
+        document.getElementById('ana-daily-limit-text').textContent = `₹${todaySales.toLocaleString('en-IN')} / ₹${dailyLimit.toLocaleString('en-IN')} (${Math.round(dPct)}%)`;
+        document.getElementById('ana-daily-limit-bar').className = `h-full ${dColors.bar} transition-all duration-300`;
+        document.getElementById('ana-daily-limit-bar').style.width = `${Math.min(100, dPct)}%`;
+        const remDaily = dailyLimit - todaySales;
+        document.getElementById('ana-daily-limit-sub').textContent = remDaily >= 0
+          ? `₹${remDaily.toLocaleString('en-IN', { minimumFractionDigits: 2 })} remaining before daily limit`
+          : `Exceeded daily limit by ₹${Math.abs(remDaily).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      } else {
+        document.getElementById('ana-daily-limit-text').className = 'font-mono text-xs text-slate-400';
+        document.getElementById('ana-daily-limit-text').textContent = `₹${todaySales.toLocaleString('en-IN')} (No Limit)`;
+        document.getElementById('ana-daily-limit-bar').style.width = '0%';
+        document.getElementById('ana-daily-limit-sub').textContent = 'Set a daily sales cap to monitor daily utilization.';
       }
 
-      if (notes.length === 0) {
-        box.classList.add('hidden');
-        return;
+      if (hasMonthly) {
+        const mPct = (monthSales / monthlyLimit) * 100;
+        const mColors = getProgressColorClasses(mPct);
+        document.getElementById('ana-monthly-limit-text').className = `font-mono text-xs ${mColors.text}`;
+        document.getElementById('ana-monthly-limit-text').textContent = `₹${monthSales.toLocaleString('en-IN')} / ₹${monthlyLimit.toLocaleString('en-IN')} (${Math.round(mPct)}%)`;
+        document.getElementById('ana-monthly-limit-bar').className = `h-full ${mColors.bar} transition-all duration-300`;
+        document.getElementById('ana-monthly-limit-bar').style.width = `${Math.min(100, mPct)}%`;
+        const remMonth = monthlyLimit - monthSales;
+        document.getElementById('ana-monthly-limit-sub').textContent = remMonth >= 0
+          ? `₹${remMonth.toLocaleString('en-IN', { minimumFractionDigits: 2 })} remaining before monthly limit`
+          : `Exceeded monthly limit by ₹${Math.abs(remMonth).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      } else {
+        document.getElementById('ana-monthly-limit-text').className = 'font-mono text-xs text-slate-400';
+        document.getElementById('ana-monthly-limit-text').textContent = `₹${monthSales.toLocaleString('en-IN')} (No Limit)`;
+        document.getElementById('ana-monthly-limit-bar').style.width = '0%';
+        document.getElementById('ana-monthly-limit-sub').textContent = 'Set a monthly sales cap to monitor monthly utilization.';
       }
-
-      box.classList.remove('hidden');
-      box.className = isOver
-        ? 'rounded-xl p-2.5 border text-[11px] flex items-start gap-2 bg-rose-950/60 border-rose-500/35 text-rose-200'
-        : 'rounded-xl p-2.5 border text-[11px] flex items-start gap-2 bg-amber-950/60 border-amber-500/35 text-amber-200';
-      textEl.textContent = notes.join(' • ');
     }
+
+    function evaluateCurrentBillAgainstLimits(billTotal) {
+      const { todaySales, monthSales, dailyLimit, monthlyLimit, strictLimit } = getSalesTotalsForLimits();
+      const projectedDaily = +(todaySales + billTotal).toFixed(2);
+      const projectedMonthly = +(monthSales + billTotal).toFixed(2);
+
+      const exceedsDaily = dailyLimit > 0 && projectedDaily > dailyLimit;
+      const exceedsMonthly = monthlyLimit > 0 && projectedMonthly > monthlyLimit;
+      const nearDaily = dailyLimit > 0 && !exceedsDaily && (projectedDaily / dailyLimit) >= 0.8;
+      const nearMonthly = monthlyLimit > 0 && !exceedsMonthly && (projectedMonthly / monthlyLimit) >= 0.8;
+
+      return {
+        todaySales,
+        monthSales,
+        dailyLimit,
+        monthlyLimit,
+        strictLimit,
+        projectedDaily,
+        projectedMonthly,
+        exceedsDaily,
+        exceedsMonthly,
+        nearDaily,
+        nearMonthly
+      };
+    }
+
+    // ==================== QUICK LIMIT MODAL HANDLERS ====================
+    window.openLimitModal = function() {
+      const { todaySales, monthSales } = getSalesTotalsForLimits();
+      document.getElementById('limit-modal-today-sales').textContent = `₹${todaySales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('limit-modal-month-sales').textContent = `₹${monthSales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('quick-daily-limit').value = accountSettings.dailyLimit || '';
+      document.getElementById('quick-monthly-limit').value = accountSettings.monthlyLimit || '';
+      document.getElementById('quick-strict-limit').checked = Boolean(accountSettings.strictLimit);
+      openModal('limit-modal');
+    };
+
+    window.setQuickPreset = function(period, amount) {
+      if (period === 'daily') {
+        document.getElementById('quick-daily-limit').value = amount > 0 ? amount : '';
+      } else {
+        document.getElementById('quick-monthly-limit').value = amount > 0 ? amount : '';
+      }
+    };
+
+    window.saveQuickLimits = async function(e) {
+      e.preventDefault();
+      const dailyLimit = Math.max(0, parseFloat(document.getElementById('quick-daily-limit').value) || 0);
+      const monthlyLimit = Math.max(0, parseFloat(document.getElementById('quick-monthly-limit').value) || 0);
+      const strictLimit = document.getElementById('quick-strict-limit').checked;
+
+      accountSettings = {
+        ...accountSettings,
+        dailyLimit,
+        monthlyLimit,
+        strictLimit,
+        updatedAt: new Date().toISOString()
+      };
+
+      updateLimitUI();
+      recalculateBill();
+      closeModal('limit-modal');
+
+      if (db && currentUserId) {
+        try {
+          const settingsRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'merchantProfile');
+          await setDoc(settingsRef, accountSettings, { merge: true });
+          showToast('Sales limits updated & synced to cloud', 'success');
+        } catch (err) {
+          console.error('Error saving limits:', err);
+          showToast('Limits saved locally; cloud sync pending', 'warning');
+        }
+      } else {
+        showToast('Sales limits updated', 'success');
+      }
+    };
 
     // ==================== MERCHANT ACCOUNT & ONBOARDING ====================
     function updateAccountUI() {
@@ -1258,6 +1480,7 @@
 
       const rate = Number(accountSettings.taxRate ?? 5);
       document.getElementById('bill-gst-label').textContent = `Apply GST (${rate}%)`;
+      updateLimitUI();
       recalculateBill();
     }
 
@@ -1267,9 +1490,9 @@
       document.getElementById('acc-phone').value = accountSettings.phone || '';
       document.getElementById('acc-tax-rate').value = accountSettings.taxRate ?? 5;
       document.getElementById('acc-gstin').value = accountSettings.gstin || '';
-      document.getElementById('acc-weekly-limit').value = accountSettings.weeklyLimit ?? 0;
-      document.getElementById('acc-monthly-limit').value = accountSettings.monthlyLimit ?? 0;
-      document.getElementById('acc-limit-threshold').value = accountSettings.limitThresholdPct ?? 80;
+      document.getElementById('acc-daily-limit').value = accountSettings.dailyLimit || '';
+      document.getElementById('acc-monthly-limit').value = accountSettings.monthlyLimit || '';
+      document.getElementById('acc-strict-limit').checked = Boolean(accountSettings.strictLimit);
       openModal('account-modal');
     };
 
@@ -1280,10 +1503,9 @@
       const phone = document.getElementById('acc-phone').value.trim();
       const taxRate = parseFloat(document.getElementById('acc-tax-rate').value);
       const gstin = document.getElementById('acc-gstin').value.trim().toUpperCase();
-      const weeklyLimit = Math.max(0, parseFloat(document.getElementById('acc-weekly-limit').value) || 0);
+      const dailyLimit = Math.max(0, parseFloat(document.getElementById('acc-daily-limit').value) || 0);
       const monthlyLimit = Math.max(0, parseFloat(document.getElementById('acc-monthly-limit').value) || 0);
-      const thresholdRaw = parseFloat(document.getElementById('acc-limit-threshold').value);
-      const limitThresholdPct = isNaN(thresholdRaw) ? 80 : Math.min(100, Math.max(10, thresholdRaw));
+      const strictLimit = document.getElementById('acc-strict-limit').checked;
 
       if (!shopName) {
         showToast('Please enter your Business or Shop Name', 'warning');
@@ -1300,29 +1522,27 @@
         phone,
         taxRate: isNaN(taxRate) ? 5 : taxRate,
         gstin,
-        weeklyLimit: +weeklyLimit.toFixed(2),
-        monthlyLimit: +monthlyLimit.toFixed(2),
-        limitThresholdPct,
+        dailyLimit,
+        monthlyLimit,
+        strictLimit,
         configured: true,
         updatedAt: new Date().toISOString()
       };
 
-      lastAlertSignature = '';
       updateAccountUI();
-      evaluateLimitsAndAlerts(true);
       closeModal('account-modal');
 
       if (db && currentUserId) {
         try {
           const settingsRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'merchantProfile');
           await setDoc(settingsRef, accountSettings, { merge: true });
-          showToast(`Account & limits synced for ${shopName}`, 'success');
+          showToast(`Account synced: ${shopName} (${upiId})`, 'success');
         } catch (err) {
           console.error('Error saving account settings:', err);
           showToast('Saved locally; cloud sync pending', 'warning');
         }
       } else {
-        showToast(`Account & limits updated for ${shopName}`, 'success');
+        showToast(`Account updated: ${shopName} (${upiId})`, 'success');
       }
     };
 
@@ -1651,7 +1871,40 @@
         discRow.classList.add('hidden');
       }
 
-      updateBillLimitImpactWarning();
+      // Live Limit Warning Indicator in Current Bill Card
+      const warningBox = document.getElementById('bill-limit-warning-box');
+      const warningIcon = document.getElementById('bill-limit-warning-icon');
+      const warningTitle = document.getElementById('bill-limit-warning-title');
+      const warningDesc = document.getElementById('bill-limit-warning-desc');
+
+      if (grandTotal <= 0) {
+        warningBox.classList.add('hidden');
+        return;
+      }
+
+      const evalRes = evaluateCurrentBillAgainstLimits(grandTotal);
+      if (evalRes.exceedsDaily || evalRes.exceedsMonthly) {
+        warningBox.className = 'rounded-xl p-3 border border-rose-500/40 bg-rose-950/60 text-rose-200 text-xs flex items-start gap-2.5';
+        warningIcon.className = 'fa-solid fa-circle-exclamation text-rose-400 mt-0.5 shrink-0';
+        warningTitle.textContent = evalRes.strictLimit
+          ? 'Strict Limit Breach: Billing Blocked'
+          : 'Sales Limit Exceeded';
+
+        if (evalRes.exceedsDaily) {
+          warningDesc.textContent = `This bill pushes today's sales to ₹${evalRes.projectedDaily.toLocaleString('en-IN')} (Daily limit: ₹${evalRes.dailyLimit.toLocaleString('en-IN')}).`;
+        } else {
+          warningDesc.textContent = `This bill pushes monthly sales to ₹${evalRes.projectedMonthly.toLocaleString('en-IN')} (Monthly limit: ₹${evalRes.monthlyLimit.toLocaleString('en-IN')}).`;
+        }
+      } else if (evalRes.nearDaily || evalRes.nearMonthly) {
+        warningBox.className = 'rounded-xl p-3 border border-amber-500/40 bg-amber-950/50 text-amber-200 text-xs flex items-start gap-2.5';
+        warningIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400 mt-0.5 shrink-0';
+        warningTitle.textContent = 'Approaching Sales Limit (80%+)';
+        warningDesc.textContent = evalRes.nearDaily
+          ? `Projected today's sales: ₹${evalRes.projectedDaily.toLocaleString('en-IN')} of ₹${evalRes.dailyLimit.toLocaleString('en-IN')} daily cap.`
+          : `Projected monthly sales: ₹${evalRes.projectedMonthly.toLocaleString('en-IN')} of ₹${evalRes.monthlyLimit.toLocaleString('en-IN')} monthly cap.`;
+      } else {
+        warningBox.classList.add('hidden');
+      }
     };
 
     function generateInvoiceId() {
@@ -1700,25 +1953,59 @@
       };
     }
 
-    // ==================== PAYMENT PATH A: DYNAMIC NPCI UPI QR ====================
-    window.generateDynamicBillQR = function() {
+    // ==================== UNIFIED PAYMENT ENTRY WITH STRICT LIMIT GUARD ====================
+    window.initiatePaymentFlow = function(flowType) {
       if (cart.length === 0) {
-        showToast('Add at least one item to generate a Dynamic UPI QR', 'warning');
+        showToast('Add at least one item to the bill first', 'warning');
         return;
       }
 
-      if (!accountSettings.upiId || !accountSettings.upiId.includes('@')) {
+      const { grandTotal } = calculateBillTotals();
+      if (grandTotal <= 0) {
+        showToast('Net payable amount must be greater than ₹0.00', 'warning');
+        return;
+      }
+
+      if (flowType === 'QR' && (!accountSettings.upiId || !accountSettings.upiId.includes('@'))) {
         showToast('Link your Merchant UPI ID before generating QR codes', 'warning');
         openAccountModal();
         return;
       }
 
-      const draft = buildDraftFromCart();
-      if (draft.grandTotal <= 0) {
-        showToast('Net payable amount must be greater than ₹0.00', 'warning');
+      const evalRes = evaluateCurrentBillAgainstLimits(grandTotal);
+      if (evalRes.strictLimit && (evalRes.exceedsDaily || evalRes.exceedsMonthly)) {
+        pendingPaymentType = flowType;
+        const isDaily = evalRes.exceedsDaily;
+        document.getElementById('limit-guard-message').textContent = isDaily
+          ? `Strict Billing Limit is enabled. Settling this bill will exceed your configured Daily Sales Limit.`
+          : `Strict Billing Limit is enabled. Settling this bill will exceed your configured Monthly Sales Limit.`;
+        document.getElementById('limit-guard-bill-amt').textContent = `₹${grandTotal.toFixed(2)}`;
+        document.getElementById('limit-guard-projected-amt').textContent = `₹${(isDaily ? evalRes.projectedDaily : evalRes.projectedMonthly).toFixed(2)}`;
+        document.getElementById('limit-guard-cap-amt').textContent = `₹${(isDaily ? evalRes.dailyLimit : evalRes.monthlyLimit).toFixed(2)}`;
+        openModal('limit-guard-modal');
         return;
       }
 
+      if (flowType === 'QR') {
+        generateDynamicBillQR();
+      } else {
+        openCashCardSettlementModal();
+      }
+    };
+
+    window.overrideStrictLimitAndProceed = function() {
+      closeModal('limit-guard-modal');
+      if (pendingPaymentType === 'QR') {
+        generateDynamicBillQR();
+      } else if (pendingPaymentType === 'COUNTER') {
+        openCashCardSettlementModal();
+      }
+      pendingPaymentType = null;
+    };
+
+    // ==================== PAYMENT PATH A: DYNAMIC NPCI UPI QR ====================
+    window.generateDynamicBillQR = function() {
+      const draft = buildDraftFromCart();
       pendingBillDraft = draft;
 
       const pa = encodeURIComponent(accountSettings.upiId);
@@ -1762,10 +2049,6 @@
 
     // ==================== PAYMENT PATH B: CASH / CARD SETTLEMENT ====================
     window.openCashCardSettlementModal = function() {
-      if (cart.length === 0) {
-        showToast('Add items to the bill before settling', 'warning');
-        return;
-      }
       const draft = buildDraftFromCart();
       pendingBillDraft = draft;
       selectedCounterMode = 'Cash';
@@ -1830,6 +2113,11 @@
         status: 'PAID'
       };
 
+      // Check limit thresholds before updating local array
+      const preStats = getSalesTotalsForLimits();
+      const postDaily = +(preStats.todaySales + finalizedBill.grandTotal).toFixed(2);
+      const postMonthly = +(preStats.monthSales + finalizedBill.grandTotal).toFixed(2);
+
       closeModal('qr-payment-modal');
       closeModal('cash-settlement-modal');
 
@@ -1841,21 +2129,37 @@
           console.error('Error saving invoice to cloud:', err);
           showToast('Saved locally; cloud sync error', 'warning');
           invoices.unshift(finalizedBill);
+          updateLimitUI();
           renderBillsLedger();
           refreshAnalytics();
-          evaluateLimitsAndAlerts(true);
         }
       } else {
         invoices.unshift(finalizedBill);
+        updateLimitUI();
         renderBillsLedger();
         refreshAnalytics();
-        evaluateLimitsAndAlerts(true);
       }
 
       clearCart();
       updateNextInvoicePreview();
       playPaymentChime();
       showToast(`Invoice ${finalizedBill.invoiceId} settled (₹${finalizedBill.grandTotal.toFixed(2)})`, 'success');
+
+      // Threshold Toast Notifications (80% & 100%)
+      if (preStats.dailyLimit > 0) {
+        if (postDaily >= preStats.dailyLimit) {
+          showToast(`Daily Sales Limit reached! (₹${postDaily.toLocaleString('en-IN')} / ₹${preStats.dailyLimit.toLocaleString('en-IN')})`, 'warning');
+        } else if (postDaily >= preStats.dailyLimit * 0.8 && preStats.todaySales < preStats.dailyLimit * 0.8) {
+          showToast(`80% of Daily Sales Limit reached (₹${postDaily.toLocaleString('en-IN')})`, 'warning');
+        }
+      }
+      if (preStats.monthlyLimit > 0) {
+        if (postMonthly >= preStats.monthlyLimit) {
+          showToast(`Monthly Sales Limit reached! (₹${postMonthly.toLocaleString('en-IN')} / ₹${preStats.monthlyLimit.toLocaleString('en-IN')})`, 'warning');
+        } else if (postMonthly >= preStats.monthlyLimit * 0.8 && preStats.monthSales < preStats.monthlyLimit * 0.8) {
+          showToast(`80% of Monthly Sales Limit reached (₹${postMonthly.toLocaleString('en-IN')})`, 'warning');
+        }
+      }
 
       const savedId = finalizedBill.invoiceId;
       pendingBillDraft = null;
@@ -1918,6 +2222,7 @@
     }
 
     window.refreshAnalytics = function() {
+      updateLimitUI();
       const subset = getFilteredInvoicesByRange();
 
       const totalRevenue = subset.reduce((s, b) => s + Number(b.grandTotal || 0), 0);
@@ -2279,9 +2584,10 @@
         }
       } else {
         invoices = invoices.filter(b => b.invoiceId !== targetId);
+        updateLimitUI();
+        recalculateBill();
         renderBillsLedger();
         refreshAnalytics();
-        evaluateLimitsAndAlerts(true);
         showToast(`Invoice ${targetId} removed`, 'info');
       }
     };
@@ -2320,7 +2626,14 @@
         try {
           const data = JSON.parse(reader.result);
           if (data.accountSettings) {
-            accountSettings = { ...accountSettings, ...data.accountSettings, configured: true };
+            accountSettings = {
+              ...accountSettings,
+              ...data.accountSettings,
+              dailyLimit: Math.max(0, Number(data.accountSettings.dailyLimit || 0)),
+              monthlyLimit: Math.max(0, Number(data.accountSettings.monthlyLimit || 0)),
+              strictLimit: Boolean(data.accountSettings.strictLimit),
+              configured: true
+            };
             updateAccountUI();
             if (db && currentUserId) {
               await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'merchantProfile'), accountSettings, { merge: true });
@@ -2346,11 +2659,11 @@
               }
             }
           }
+          updateLimitUI();
           renderCategoryTabs();
           renderMenuGrid();
           renderBillsLedger();
           refreshAnalytics();
-          evaluateLimitsAndAlerts(true);
           showToast('Backup restored & synced to cloud', 'success');
         } catch (err) {
           console.error('Import error:', err);
