@@ -275,8 +275,8 @@
 
             <!-- Optional Customer Details -->
             <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="bill-customer-name" placeholder="Customer Name (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-              <input type="tel" id="bill-customer-phone" placeholder="Mobile Number (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+              <input type="text" id="bill-customer-name" oninput="persistAppStateToBrowser()" placeholder="Customer Name (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+              <input type="tel" id="bill-customer-phone" oninput="persistAppStateToBrowser()" placeholder="Mobile Number (Optional)" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
             </div>
 
             <!-- Cart Items List -->
@@ -1073,11 +1073,219 @@
     let categoryShareChart = null;
     let peakHourChart = null;
 
+    // ==================== BROWSER COOKIE + LOCALSTORAGE PERSISTENCE LAYER ====================
+    const COOKIE_PREFIX = 'fintrack_pos_data_';
+    const COOKIE_META_NAME = 'fintrack_pos_meta';
+    const STORAGE_KEY = 'fintrack_pos_state_v1';
+    const COOKIE_CHUNK_SIZE = 3600;
+    const COOKIE_MAX_AGE = 31536000; // 1 Year
+
+    const BrowserStorage = {
+      setRawCookie(name, value) {
+        try {
+          document.cookie = `${name}=${value}; Max-Age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+        } catch (e) {}
+      },
+
+      getRawCookie(name) {
+        try {
+          const target = `${name}=`;
+          const parts = document.cookie.split(';');
+          for (let part of parts) {
+            part = part.trim();
+            if (part.startsWith(target)) {
+              return part.substring(target.length);
+            }
+          }
+        } catch (e) {}
+        return null;
+      },
+
+      deleteRawCookie(name) {
+        try {
+          document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
+        } catch (e) {}
+      },
+
+      saveState(stateObj) {
+        try {
+          const jsonStr = JSON.stringify(stateObj);
+
+          // 1. Always mirror full JSON in localStorage (works on file:// and http://)
+          try {
+            localStorage.setItem(STORAGE_KEY, jsonStr);
+          } catch (lsErr) {}
+
+          // 2. Save critical profile & UI flags in dedicated fast-read cookie
+          const metaPayload = encodeURIComponent(JSON.stringify({
+            shopName: stateObj.accountSettings?.shopName || '',
+            upiId: stateObj.accountSettings?.upiId || '',
+            dailyLimit: stateObj.accountSettings?.dailyLimit || 0,
+            monthlyLimit: stateObj.accountSettings?.monthlyLimit || 0,
+            strictLimit: Boolean(stateObj.accountSettings?.strictLimit),
+            soundEnabled: stateObj.soundEnabled !== false,
+            updatedAt: Date.now()
+          }));
+          this.setRawCookie(COOKIE_META_NAME, metaPayload);
+
+          // 3. Save complete state across chunked 4KB-safe HTTP cookies
+          const encodedFull = encodeURIComponent(jsonStr);
+          const prevCount = parseInt(this.getRawCookie(`${COOKIE_PREFIX}count`) || '0', 10);
+          const totalChunks = Math.ceil(encodedFull.length / COOKIE_CHUNK_SIZE);
+
+          for (let i = 0; i < totalChunks; i++) {
+            const slice = encodedFull.slice(i * COOKIE_CHUNK_SIZE, (i + 1) * COOKIE_CHUNK_SIZE);
+            this.setRawCookie(`${COOKIE_PREFIX}${i}`, slice);
+          }
+          this.setRawCookie(`${COOKIE_PREFIX}count`, String(totalChunks));
+
+          // Clean up any stale trailing chunks from a previously larger payload
+          for (let j = totalChunks; j < prevCount; j++) {
+            this.deleteRawCookie(`${COOKIE_PREFIX}${j}`);
+          }
+        } catch (err) {
+          console.error('BrowserStorage save error:', err);
+        }
+      },
+
+      loadState() {
+        // 1. Attempt to reconstruct from chunked HTTP cookies first
+        try {
+          const countStr = this.getRawCookie(`${COOKIE_PREFIX}count`);
+          const chunkCount = parseInt(countStr || '0', 10);
+          if (chunkCount > 0) {
+            let combined = '';
+            let complete = true;
+            for (let i = 0; i < chunkCount; i++) {
+              const part = this.getRawCookie(`${COOKIE_PREFIX}${i}`);
+              if (part === null) {
+                complete = false;
+                break;
+              }
+              combined += part;
+            }
+            if (complete && combined.length > 0) {
+              const parsed = JSON.parse(decodeURIComponent(combined));
+              if (parsed && typeof parsed === 'object') return parsed;
+            }
+          }
+        } catch (cookieErr) {}
+
+        // 2. Fallback to localStorage (essential when running locally via file://)
+        try {
+          const rawLS = localStorage.getItem(STORAGE_KEY);
+          if (rawLS) {
+            const parsedLS = JSON.parse(rawLS);
+            if (parsedLS && typeof parsedLS === 'object') return parsedLS;
+          }
+        } catch (lsErr) {}
+
+        // 3. Fallback to dedicated metadata cookie if present
+        try {
+          const rawMeta = this.getRawCookie(COOKIE_META_NAME);
+          if (rawMeta) {
+            const meta = JSON.parse(decodeURIComponent(rawMeta));
+            if (meta && typeof meta === 'object') {
+              return { accountSettings: meta, soundEnabled: meta.soundEnabled };
+            }
+          }
+        } catch (metaErr) {}
+
+        return null;
+      }
+    };
+
+    window.persistAppStateToBrowser = function() {
+      const stateSnapshot = {
+        accountSettings,
+        menuCatalog,
+        invoices,
+        cart,
+        draftMeta: {
+          customerName: document.getElementById('bill-customer-name')?.value || '',
+          customerPhone: document.getElementById('bill-customer-phone')?.value || '',
+          discountType: document.getElementById('bill-discount-type')?.value || 'FLAT',
+          discountValue: document.getElementById('bill-discount')?.value || '0',
+          gstChecked: Boolean(document.getElementById('bill-gst-toggle')?.checked)
+        },
+        soundEnabled,
+        activeCategory,
+        analyticsRange,
+        savedAt: new Date().toISOString()
+      };
+      BrowserStorage.saveState(stateSnapshot);
+    };
+
+    function hydrateAppStateFromBrowser() {
+      const saved = BrowserStorage.loadState();
+      if (!saved) return;
+
+      if (saved.accountSettings && typeof saved.accountSettings === 'object') {
+        accountSettings = {
+          ...accountSettings,
+          ...saved.accountSettings,
+          dailyLimit: Math.max(0, Number(saved.accountSettings.dailyLimit || 0)),
+          monthlyLimit: Math.max(0, Number(saved.accountSettings.monthlyLimit || 0)),
+          strictLimit: Boolean(saved.accountSettings.strictLimit),
+          configured: Boolean(saved.accountSettings.configured || saved.accountSettings.upiId)
+        };
+      }
+
+      if (Array.isArray(saved.menuCatalog)) {
+        menuCatalog = saved.menuCatalog;
+      }
+
+      if (Array.isArray(saved.invoices)) {
+        invoices = saved.invoices.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      }
+
+      if (Array.isArray(saved.cart)) {
+        cart = saved.cart;
+      }
+
+      if (typeof saved.soundEnabled === 'boolean') {
+        soundEnabled = saved.soundEnabled;
+        const soundIcon = document.getElementById('sound-icon');
+        if (soundIcon) {
+          soundIcon.className = soundEnabled
+            ? 'fa-solid fa-volume-high text-emerald-400'
+            : 'fa-solid fa-volume-xmark text-slate-500';
+        }
+      }
+
+      if (saved.activeCategory) {
+        activeCategory = saved.activeCategory;
+      }
+
+      if (saved.analyticsRange) {
+        analyticsRange = saved.analyticsRange;
+        document.querySelectorAll('.range-btn').forEach(btn => {
+          btn.className = btn.dataset.range === analyticsRange
+            ? 'range-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold'
+            : 'range-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium';
+        });
+      }
+
+      if (saved.draftMeta && typeof saved.draftMeta === 'object') {
+        const custNameEl = document.getElementById('bill-customer-name');
+        const custPhoneEl = document.getElementById('bill-customer-phone');
+        const discTypeEl = document.getElementById('bill-discount-type');
+        const discValEl = document.getElementById('bill-discount');
+        const gstToggleEl = document.getElementById('bill-gst-toggle');
+
+        if (custNameEl) custNameEl.value = saved.draftMeta.customerName || '';
+        if (custPhoneEl) custPhoneEl.value = saved.draftMeta.customerPhone || '';
+        if (discTypeEl) discTypeEl.value = saved.draftMeta.discountType || 'FLAT';
+        if (discValEl) discValEl.value = saved.draftMeta.discountValue ?? '0';
+        if (gstToggleEl) gstToggleEl.checked = Boolean(saved.draftMeta.gstChecked);
+      }
+    }
+
     // ==================== CLOUD & AUTH INITIALIZATION ====================
     async function initCloudBackend() {
       try {
         if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          updateSyncBadge(false, 'Offline Mode');
+          updateSyncBadge(true, 'Saved in Browser Cookies');
           return;
         }
         const firebaseConfig = JSON.parse(__firebase_config);
@@ -1094,16 +1302,16 @@
 
         currentUserId = auth.currentUser?.uid;
         if (!currentUserId) {
-          updateSyncBadge(false, 'Offline Mode');
+          updateSyncBadge(true, 'Saved in Browser Cookies');
           return;
         }
 
         cloudConnected = true;
-        updateSyncBadge(true, 'Cloud Synced');
+        updateSyncBadge(true, 'Cloud + Cookie Synced');
         subscribeToUserData();
       } catch (err) {
         console.error('Cloud initialization error:', err);
-        updateSyncBadge(false, 'Offline Mode');
+        updateSyncBadge(true, 'Saved in Browser Cookies');
       }
     }
 
@@ -1117,6 +1325,7 @@
         if (snap.exists()) {
           accountSettings = { ...accountSettings, ...snap.data(), configured: true };
           updateAccountUI();
+          persistAppStateToBrowser();
         } else {
           updateAccountUI();
           if (!accountSettings.upiId) {
@@ -1130,6 +1339,7 @@
       // 2. Menu Catalog Collection
       const menuColRef = collection(db, 'artifacts', appId, 'users', currentUserId, 'menuItems');
       onSnapshot(menuColRef, (snapshot) => {
+        if (snapshot.empty && menuCatalog.length > 0) return;
         const items = [];
         snapshot.forEach(docSnap => {
           items.push({ id: docSnap.id, ...docSnap.data() });
@@ -1139,6 +1349,7 @@
         renderCategoryTabs();
         renderMenuGrid();
         renderCatalogManageList();
+        persistAppStateToBrowser();
       }, (error) => {
         console.error('Menu sync error:', error);
       });
@@ -1146,6 +1357,7 @@
       // 3. Invoices Collection
       const invoicesColRef = collection(db, 'artifacts', appId, 'users', currentUserId, 'invoices');
       onSnapshot(invoicesColRef, (snapshot) => {
+        if (snapshot.empty && invoices.length > 0) return;
         const loaded = [];
         snapshot.forEach(docSnap => {
           loaded.push({ id: docSnap.id, ...docSnap.data() });
@@ -1158,17 +1370,18 @@
         recalculateBill();
         renderBillsLedger();
         refreshAnalytics();
+        persistAppStateToBrowser();
       }, (error) => {
         console.error('Invoices sync error:', error);
       });
     }
 
-    function updateSyncBadge(isOnline, label) {
+    function updateSyncBadge(isSaved, label) {
       const dot = document.getElementById('sync-dot');
       const text = document.getElementById('sync-status-text');
       const badge = document.getElementById('sync-status-badge');
       text.textContent = label;
-      if (isOnline) {
+      if (isSaved) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         badge.className = 'inline-flex items-center gap-1.5 text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/20';
       } else {
@@ -1179,6 +1392,7 @@
 
     // ==================== DOM READY ====================
     window.addEventListener('DOMContentLoaded', () => {
+      hydrateAppStateFromBrowser();
       updateAccountUI();
       renderCategoryTabs();
       renderMenuGrid();
@@ -1186,7 +1400,13 @@
       updateNextInvoicePreview();
       initAllAnalyticsCharts();
       refreshAnalytics();
+      renderBillsLedger();
+      persistAppStateToBrowser();
       initCloudBackend();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      persistAppStateToBrowser();
     });
 
     // ==================== NAVIGATION ====================
@@ -1441,6 +1661,7 @@
       updateLimitUI();
       recalculateBill();
       closeModal('limit-modal');
+      persistAppStateToBrowser();
 
       if (db && currentUserId) {
         try {
@@ -1531,6 +1752,7 @@
 
       updateAccountUI();
       closeModal('account-modal');
+      persistAppStateToBrowser();
 
       if (db && currentUserId) {
         try {
@@ -1567,6 +1789,7 @@
       activeCategory = category;
       renderCategoryTabs();
       renderMenuGrid();
+      persistAppStateToBrowser();
     };
 
     window.renderMenuGrid = function() {
@@ -1722,6 +1945,7 @@
       }
 
       resetCatalogForm();
+      persistAppStateToBrowser();
       showToast(editId ? `Updated "${name}"` : `Added "${name}" to catalog`, 'success');
     };
 
@@ -1730,6 +1954,8 @@
         try {
           const itemRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'menuItems', id);
           await deleteDoc(itemRef);
+          menuCatalog = menuCatalog.filter(m => m.id !== id);
+          persistAppStateToBrowser();
           showToast('Product removed from catalog', 'info');
         } catch (err) {
           console.error('Delete menu item error:', err);
@@ -1740,6 +1966,7 @@
         renderCategoryTabs();
         renderMenuGrid();
         renderCatalogManageList();
+        persistAppStateToBrowser();
         showToast('Product removed from catalog', 'info');
       }
     };
@@ -1805,6 +2032,7 @@
       document.getElementById('bill-customer-phone').value = '';
       document.getElementById('bill-discount').value = '0';
       renderCart();
+      persistAppStateToBrowser();
     };
 
     function renderCart() {
@@ -1870,6 +2098,8 @@
       } else {
         discRow.classList.add('hidden');
       }
+
+      persistAppStateToBrowser();
 
       // Live Limit Warning Indicator in Current Bill Card
       const warningBox = document.getElementById('bill-limit-warning-box');
@@ -2142,6 +2372,7 @@
 
       clearCart();
       updateNextInvoicePreview();
+      persistAppStateToBrowser();
       playPaymentChime();
       showToast(`Invoice ${finalizedBill.invoiceId} settled (₹${finalizedBill.grandTotal.toFixed(2)})`, 'success');
 
@@ -2577,6 +2808,8 @@
         try {
           const invRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'invoices', targetId);
           await deleteDoc(invRef);
+          invoices = invoices.filter(b => b.invoiceId !== targetId);
+          persistAppStateToBrowser();
           showToast(`Invoice ${targetId} removed`, 'info');
         } catch (err) {
           console.error('Error voiding invoice:', err);
@@ -2588,6 +2821,7 @@
         recalculateBill();
         renderBillsLedger();
         refreshAnalytics();
+        persistAppStateToBrowser();
         showToast(`Invoice ${targetId} removed`, 'info');
       }
     };
@@ -2664,7 +2898,8 @@
           renderMenuGrid();
           renderBillsLedger();
           refreshAnalytics();
-          showToast('Backup restored & synced to cloud', 'success');
+          persistAppStateToBrowser();
+          showToast('Backup restored & saved to browser cookies', 'success');
         } catch (err) {
           console.error('Import error:', err);
           showToast('Invalid JSON backup file', 'warning');
@@ -2689,6 +2924,7 @@
       document.getElementById('sound-icon').className = soundEnabled
         ? 'fa-solid fa-volume-high text-emerald-400'
         : 'fa-solid fa-volume-xmark text-slate-500';
+      persistAppStateToBrowser();
       if (soundEnabled) playPaymentChime();
     };
 
